@@ -1,0 +1,658 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>兒童蔬果英文學堂 A-Z - Kids Alphabet Fruit & Veggie English</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Quicksand', sans-serif;
+    }
+    .font-fun {
+      font-family: 'Fredoka One', cursive;
+    }
+    .btn-3d {
+      transition: all 0.15s ease;
+      box-shadow: 0px 6px 0px rgba(0, 0, 0, 0.15);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0px 2px 0px rgba(0, 0, 0, 0.15);
+    }
+    .pulse-hover:hover {
+      transform: scale(1.08);
+    }
+  </style>
+</head>
+<body class="bg-amber-50 min-h-screen text-gray-800 flex flex-col items-center justify-between p-3 md:p-6 select-none overflow-x-hidden">
+
+  <!-- Toast 訊息提示 -->
+  <div id="toast" class="fixed top-5 z-50 bg-amber-900 text-white px-6 py-3 rounded-2xl shadow-xl font-bold border-2 border-yellow-300 hidden transition-all duration-300 transform -translate-y-full">
+    <span id="toast-text">訊息提示</span>
+  </div>
+
+  <!-- 頂部標題與功能導覽欄 -->
+  <header class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/90 backdrop-blur-md p-4 rounded-3xl shadow-md border-2 border-amber-200">
+    <div class="flex items-center gap-3">
+      <div class="bg-yellow-400 p-3 rounded-2xl shadow-inner text-white animate-bounce">
+        <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24">
+          <path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4-6.2-4.5h7.6z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold font-fun bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">
+          兒童蔬果 A-Z 英文學堂
+        </h1>
+        <p class="text-xs md:text-sm text-amber-700 font-bold">Alphabet Fruits & Veggies 🍎🥦</p>
+      </div>
+    </div>
+
+    <!-- 模式切換與星星累積點數 -->
+    <div class="flex items-center gap-3">
+      <div class="flex bg-amber-100 p-1.5 rounded-2xl border border-amber-200">
+        <button id="tab-learn-btn" onclick="switchTab('learn')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-md">
+          📖 學生字
+        </button>
+        <button id="tab-game-btn" onclick="switchTab('game')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 text-amber-800 hover:bg-amber-200/50">
+          🎮 對對配遊戲
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-yellow-100 border-2 border-yellow-300 px-3.5 py-1.5 rounded-2xl shadow-sm">
+        <span class="text-xl">⭐</span>
+        <span id="star-count" class="font-black text-amber-900 text-xl font-fun">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="w-full max-w-4xl flex-1 flex flex-col justify-center my-4">
+
+    <!-- 1. 生字學習模式 -->
+    <section id="section-learn" class="flex flex-col items-center w-full">
+      
+      <!-- 主卡片 -->
+      <div id="card-container" class="w-full max-w-lg bg-red-50 border-4 border-red-300 rounded-3xl p-6 md:p-8 shadow-xl relative transition-all duration-300">
+        
+        <!-- 頁碼標籤 -->
+        <div id="page-indicator" class="absolute top-4 right-4 bg-white/80 backdrop-blur-sm px-3.5 py-1 rounded-full text-xs font-bold text-gray-500 border border-gray-200">
+          1 / 26
+        </div>
+
+        <!-- 字母與類別標籤 -->
+        <div class="absolute top-4 left-4 flex items-center gap-2">
+          <span id="letter-badge" class="px-3 py-1 rounded-full text-sm font-black text-white shadow-sm bg-orange-500 font-fun">
+            Letter A
+          </span>
+          <span id="category-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-sm bg-pink-500">
+            水果 Fruit
+          </span>
+        </div>
+
+        <!-- HTML5 Canvas 卡通繪圖展繪區 -->
+        <div class="flex justify-center my-4 relative cursor-pointer" onclick="speakCurrentWord()">
+          <canvas id="fruitCanvas" width="220" height="220" class="drop-shadow-md"></canvas>
+        </div>
+
+        <!-- 英文單字與朗讀按鈕 -->
+        <div class="text-center space-y-2">
+          <div class="flex items-center justify-center gap-3">
+            <h2 id="item-name" class="text-4xl md:text-5xl font-black font-fun text-red-600 tracking-wide">
+              Apple
+            </h2>
+            <button onclick="speakCurrentWord()" class="p-3 bg-white rounded-2xl shadow-md border border-amber-200 text-amber-600 hover:scale-110 active:scale-95 transition-all btn-3d" title="聽讀音">
+              🔊
+            </button>
+          </div>
+
+          <!-- 字母 Phonics 拼讀引導 -->
+          <p id="item-phonics" class="text-amber-800/80 font-bold tracking-widest text-sm md:text-base font-fun">
+            A - P - P - L - E
+          </p>
+
+          <!-- 中文翻譯 -->
+          <div class="inline-block bg-white/90 px-6 py-2 rounded-2xl shadow-inner border border-amber-100 mt-2">
+            <span id="item-chinese" class="text-2xl font-bold text-gray-700">蘋果</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 切換按鈕導覽區 (愛心與星星按鈕) -->
+      <div class="flex items-center justify-between w-full max-w-md mt-6 px-4">
+        
+        <!-- 上一頁 - 愛心按鈕 -->
+        <button onclick="prevItem()" class="group flex flex-col items-center gap-1 focus:outline-none pulse-hover transition-transform">
+          <div class="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-tr from-rose-500 to-pink-400 rounded-full flex items-center justify-center shadow-lg border-4 border-white btn-3d">
+            <!-- SVG 愛心圖示 -->
+            <svg class="w-9 h-9 fill-white" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+          <span class="text-xs md:text-sm font-extrabold text-pink-600 flex items-center gap-1">
+            ◄ 上一個
+          </span>
+        </button>
+
+        <!-- 中間按鈕：大聲朗讀 (+1⭐) -->
+        <button onclick="readAloudReward()" class="px-5 py-3 bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 font-black rounded-2xl shadow-md border-2 border-yellow-200 btn-3d flex items-center gap-2 text-sm md:text-base">
+          ✨ Phonics 大聲讀 (+1⭐)
+        </button>
+
+        <!-- 下一頁 - 星星按鈕 -->
+        <button onclick="nextItem()" class="group flex flex-col items-center gap-1 focus:outline-none pulse-hover transition-transform">
+          <div class="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-tr from-yellow-400 to-amber-500 rounded-full flex items-center justify-center shadow-lg border-4 border-white btn-3d">
+            <!-- SVG 星星圖示 -->
+            <svg class="w-10 h-10 fill-white" viewBox="0 0 24 24">
+              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+            </svg>
+          </div>
+          <span class="text-xs md:text-sm font-extrabold text-amber-600 flex items-center gap-1">
+            下一個 ►
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 對對配遊戲模式 -->
+    <section id="section-game" class="hidden w-full max-w-2xl mx-auto bg-white rounded-3xl p-6 shadow-xl border-4 border-purple-200">
+      <div class="flex items-center justify-between mb-6 pb-3 border-b-2 border-purple-100">
+        <div>
+          <h3 class="text-xl md:text-2xl font-black text-purple-800 font-fun flex items-center gap-2">
+            🏆 蔬果對對配 Game
+          </h3>
+          <p class="text-xs md:text-sm text-purple-600 font-bold">點選單字與對應圖案進行配對！</p>
+        </div>
+        <button onclick="initGame()" class="p-2.5 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-2xl transition-all flex items-center gap-1 text-sm font-black btn-3d">
+          🔄 重玩
+        </button>
+      </div>
+
+      <!-- 遊戲結算畫面 -->
+      <div id="game-completed" class="hidden text-center py-10 space-y-4">
+        <div class="inline-block p-4 bg-yellow-100 rounded-full text-5xl animate-bounce">
+          🏆
+        </div>
+        <h4 class="text-3xl font-black font-fun text-purple-900">太棒了！全部答對！🎉</h4>
+        <p class="text-gray-600 font-bold">獲得了 5 顆獎勵星星 ⭐⭐⭐⭐⭐</p>
+        <button onclick="initGame()" class="mt-4 px-8 py-3.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-lg rounded-2xl shadow-lg btn-3d">
+          再玩一次 🚀
+        </button>
+      </div>
+
+      <!-- 遊戲主要卡片區 -->
+      <div id="game-board" class="grid grid-cols-2 gap-4 md:gap-8">
+        <!-- 左欄：英文單字 -->
+        <div class="space-y-3">
+          <h4 class="text-center font-bold text-xs md:text-sm text-gray-400 uppercase tracking-wider">英文單字</h4>
+          <div id="text-cards-container" class="space-y-3"></div>
+        </div>
+
+        <!-- 右欄：蔬果小畫布 -->
+        <div class="space-y-3">
+          <h4 class="text-center font-bold text-xs md:text-sm text-gray-400 uppercase tracking-wider">蔬果圖片</h4>
+          <div id="image-cards-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-amber-700/70 font-bold py-2">
+    點擊蔬果圖片或音效按鈕收聽標準英語發音與 Phonics 拼音！🎈
+  </footer>
+
+  <script>
+    // 完整 A-Z 26 個蔬果資料庫
+    const FRUITS_VEGGIES = [
+      { id: 'apple', letter: 'A', name: 'Apple', chinese: '蘋果', category: 'fruit', color: 'bg-red-50', border: 'border-red-300', text: 'text-red-600', phonics: 'A - P - P - L - E', drawType: 'apple' },
+      { id: 'banana', letter: 'B', name: 'Banana', chinese: '香蕉', category: 'fruit', color: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-amber-600', phonics: 'B - A - N - A - N - A', drawType: 'banana' },
+      { id: 'carrot', letter: 'C', name: 'Carrot', chinese: '紅蘿蔔', category: 'veggie', color: 'bg-orange-50', border: 'border-orange-300', text: 'text-orange-600', phonics: 'C - A - R - R - O - T', drawType: 'carrot' },
+      { id: 'date', letter: 'D', name: 'Date', chinese: '椰棗', category: 'fruit', color: 'bg-amber-50', border: 'border-amber-300', text: 'text-amber-700', phonics: 'D - A - T - E', drawType: 'date' },
+      { id: 'eggplant', letter: 'E', name: 'Eggplant', chinese: '茄子', category: 'veggie', color: 'bg-purple-50', border: 'border-purple-300', text: 'text-purple-700', phonics: 'E - G - G - P - L - A - N - T', drawType: 'eggplant' },
+      { id: 'fig', letter: 'F', name: 'Fig', chinese: '無花果', category: 'fruit', color: 'bg-pink-50', border: 'border-pink-300', text: 'text-pink-600', phonics: 'F - I - G', drawType: 'fig' },
+      { id: 'grape', letter: 'G', name: 'Grape', chinese: '葡萄', category: 'fruit', color: 'bg-purple-50', border: 'border-purple-300', text: 'text-purple-700', phonics: 'G - R - A - P - E', drawType: 'grape' },
+      { id: 'honeydew', letter: 'H', name: 'Honeydew', chinese: '蜜瓜', category: 'fruit', color: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-600', phonics: 'H - O - N - E - Y - D - E - W', drawType: 'honeydew' },
+      { id: 'iceberg', letter: 'I', name: 'Iceberg Lettuce', chinese: '西生菜', category: 'veggie', color: 'bg-green-50', border: 'border-green-300', text: 'text-green-600', phonics: 'I - C - E - B - E - R - G', drawType: 'iceberg' },
+      { id: 'jackfruit', letter: 'J', name: 'Jackfruit', chinese: '菠蘿蜜', category: 'fruit', color: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-700', phonics: 'J - A - C - K - F - R - U - I - T', drawType: 'jackfruit' },
+      { id: 'kiwi', letter: 'K', name: 'Kiwi', chinese: '奇異果', category: 'fruit', color: 'bg-lime-50', border: 'border-lime-300', text: 'text-lime-700', phonics: 'K - I - W - I', drawType: 'kiwi' },
+      { id: 'lemon', letter: 'L', name: 'Lemon', chinese: '檸檬', category: 'fruit', color: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-600', phonics: 'L - E - M - O - N', drawType: 'lemon' },
+      { id: 'mango', letter: 'M', name: 'Mango', chinese: '芒果', category: 'fruit', color: 'bg-orange-50', border: 'border-orange-300', text: 'text-orange-600', phonics: 'M - A - N - G - O', drawType: 'mango' },
+      { id: 'nectarine', letter: 'N', name: 'Nectarine', chinese: '油桃', category: 'fruit', color: 'bg-rose-50', border: 'border-rose-300', text: 'text-rose-600', phonics: 'N - E - C - T - A - R - I - N - E', drawType: 'nectarine' },
+      { id: 'orange', letter: 'O', name: 'Orange', chinese: '橙', category: 'fruit', color: 'bg-orange-50', border: 'border-orange-300', text: 'text-orange-600', phonics: 'O - R - A - N - G - E', drawType: 'orange' },
+      { id: 'papaya', letter: 'P', name: 'Papaya', chinese: '木瓜', category: 'fruit', color: 'bg-amber-50', border: 'border-amber-300', text: 'text-amber-600', phonics: 'P - A - P - A - Y - A', drawType: 'papaya' },
+      { id: 'quince', letter: 'Q', name: 'Quince', chinese: '榅桲果', category: 'fruit', color: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-700', phonics: 'Q - U - I - N - C - E', drawType: 'quince' },
+      { id: 'radish', letter: 'R', name: 'Radish', chinese: '小紅蘿蔔', category: 'veggie', color: 'bg-rose-50', border: 'border-rose-300', text: 'text-rose-600', phonics: 'R - A - D - I - S - H', drawType: 'radish' },
+      { id: 'strawberry', letter: 'S', name: 'Strawberry', chinese: '草莓', category: 'fruit', color: 'bg-rose-50', border: 'border-rose-300', text: 'text-rose-600', phonics: 'S - T - R - A - W - B - E - R - R - Y', drawType: 'strawberry' },
+      { id: 'tomato', letter: 'T', name: 'Tomato', chinese: '蕃茄', category: 'veggie', color: 'bg-red-50', border: 'border-red-300', text: 'text-red-600', phonics: 'T - O - M - A - T - O', drawType: 'tomato' },
+      { id: 'ugli', letter: 'U', name: 'Ugli Fruit', chinese: '丑柑', category: 'fruit', color: 'bg-lime-50', border: 'border-lime-300', text: 'text-lime-800', phonics: 'U - G - L - I', drawType: 'ugli' },
+      { id: 'vanilla', letter: 'V', name: 'Vanilla Bean', chinese: '香草莢', category: 'veggie', color: 'bg-stone-50', border: 'border-stone-300', text: 'text-stone-700', phonics: 'V - A - N - I - L - L - A', drawType: 'vanilla' },
+      { id: 'watermelon', letter: 'W', name: 'Watermelon', chinese: '西瓜', category: 'fruit', color: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-800', phonics: 'W - A - T - E - R - M - E - L - O - N', drawType: 'watermelon' },
+      { id: 'xigua', letter: 'X', name: 'Xigua', chinese: '小西瓜', category: 'fruit', color: 'bg-teal-50', border: 'border-teal-300', text: 'text-teal-700', phonics: 'X - I - G - U - A', drawType: 'xigua' },
+      { id: 'yam', letter: 'Y', name: 'Yam', chinese: '山藥', category: 'veggie', color: 'bg-amber-50', border: 'border-amber-300', text: 'text-amber-800', phonics: 'Y - A - M', drawType: 'yam' },
+      { id: 'zucchini', letter: 'Z', name: 'Zucchini', chinese: '翠玉瓜', category: 'veggie', color: 'bg-green-50', border: 'border-green-300', text: 'text-green-700', phonics: 'Z - U - C - C - H - I - N - I', drawType: 'zucchini' }
+    ];
+
+    let currentIndex = 0;
+    let starScore = 0;
+    let isSpeaking = false;
+    let animFrameId = null;
+
+    let particles = [];
+    for (let i = 0; i < 15; i++) {
+      particles.push({
+        x: Math.random() * 220,
+        y: Math.random() * 220,
+        r: Math.random() * 3 + 2,
+        vy: Math.random() * -0.8 - 0.3,
+        alpha: Math.random() * 0.7 + 0.3
+      });
+    }
+
+    window.onload = () => {
+      updateCardUI();
+      startCanvasAnimation();
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      text.innerText = msg;
+      toast.classList.remove('hidden', '-translate-y-full');
+      setTimeout(() => {
+        toast.classList.add('-translate-y-full');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2500);
+    }
+
+    function speakWord(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.85;
+        utterance.pitch = 1.15;
+
+        utterance.onstart = () => { isSpeaking = true; };
+        utterance.onend = () => { isSpeaking = false; };
+        utterance.onerror = () => { isSpeaking = false; };
+
+        window.speechSynthesis.speak(utterance);
+      } else {
+        showToast('您的瀏覽器暫不支援語音功能');
+      }
+    }
+
+    function speakCurrentWord() {
+      const item = FRUITS_VEGGIES[currentIndex];
+      speakWord(`${item.letter}. ${item.name}`);
+    }
+
+    function readAloudReward() {
+      speakCurrentWord();
+      starScore += 1;
+      document.getElementById('star-count').innerText = starScore;
+      showToast('太棒了！大聲朗讀獲得 1 顆星星 ⭐');
+    }
+
+    function updateCardUI() {
+      const item = FRUITS_VEGGIES[currentIndex];
+      const container = document.getElementById('card-container');
+      
+      container.className = `w-full max-w-lg ${item.color} border-4 ${item.border} rounded-3xl p-6 md:p-8 shadow-xl relative transition-all duration-300`;
+      document.getElementById('page-indicator').innerText = `${currentIndex + 1} / ${FRUITS_VEGGIES.length}`;
+      document.getElementById('letter-badge').innerText = `Letter ${item.letter}`;
+
+      const categoryBadge = document.getElementById('category-badge');
+      if (item.category === 'fruit') {
+        categoryBadge.innerText = '水果 Fruit';
+        categoryBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-sm bg-pink-500';
+      } else {
+        categoryBadge.innerText = '蔬菜 Veggie';
+        categoryBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-sm bg-emerald-500';
+      }
+
+      const nameEl = document.getElementById('item-name');
+      nameEl.innerText = item.name;
+      nameEl.className = `text-4xl md:text-5xl font-black font-fun ${item.text} tracking-wide`;
+
+      document.getElementById('item-phonics').innerText = item.phonics;
+      document.getElementById('item-chinese').innerText = item.chinese;
+
+      speakCurrentWord();
+    }
+
+    function nextItem() {
+      currentIndex = (currentIndex + 1) % FRUITS_VEGGIES.length;
+      updateCardUI();
+    }
+
+    function prevItem() {
+      currentIndex = (currentIndex - 1 + FRUITS_VEGGIES.length) % FRUITS_VEGGIES.length;
+      updateCardUI();
+    }
+
+    function switchTab(tab) {
+      const learnBtn = document.getElementById('tab-learn-btn');
+      const gameBtn = document.getElementById('tab-game-btn');
+      const learnSec = document.getElementById('section-learn');
+      const gameSec = document.getElementById('section-game');
+
+      if (tab === 'learn') {
+        learnBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-md';
+        gameBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 text-amber-800 hover:bg-amber-200/50';
+        learnSec.classList.remove('hidden');
+        gameSec.classList.add('hidden');
+        speakCurrentWord();
+      } else {
+        gameBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md';
+        learnBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all duration-300 text-amber-800 hover:bg-amber-200/50';
+        learnSec.classList.add('hidden');
+        gameSec.classList.remove('hidden');
+        initGame();
+      }
+    }
+
+    /* HTML5 Canvas 繪圖算法 */
+    function startCanvasAnimation() {
+      const canvas = document.getElementById('fruitCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (isSpeaking) {
+          ctx.beginPath();
+          ctx.arc(110, 110, 85 + Math.sin(Date.now() / 150) * 8, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+          ctx.fill();
+        }
+
+        particles.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.fill();
+          p.y += p.vy;
+          if (p.y < 0) {
+            p.y = 220;
+            p.x = Math.random() * 220;
+          }
+        });
+
+        const currentType = FRUITS_VEGGIES[currentIndex].drawType;
+        drawCuteFruit(ctx, currentType, 110, 110);
+
+        animFrameId = requestAnimationFrame(render);
+      }
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      render();
+    }
+
+    function drawCuteFruit(ctx, type, cx, cy, mini = false) {
+      ctx.save();
+      if (mini) {
+        ctx.translate(cx - 50, cy - 50);
+      }
+
+      function drawFace(x, y, eyeDist = 18) {
+        ctx.fillStyle = '#1F2937';
+        ctx.beginPath();
+        ctx.arc(x - eyeDist, y, 4, 0, Math.PI * 2);
+        ctx.arc(x + eyeDist, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x - eyeDist - 1.2, y - 1.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(x + eyeDist - 1.2, y - 1.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FCA5A5';
+        ctx.beginPath();
+        ctx.arc(x - eyeDist - 5, y + 6, 4, 0, Math.PI * 2);
+        ctx.arc(x + eyeDist + 5, y + 6, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, y + 4, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.strokeStyle = '#1F2937';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      switch (type) {
+        case 'apple':
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.arc(cx - 20, cy, 38, 0, Math.PI * 2);
+          ctx.arc(cx + 20, cy, 38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#16A34A';
+          ctx.beginPath();
+          ctx.ellipse(cx + 6, cy - 45, 12, 6, Math.PI / 4, 0, Math.PI * 2);
+          ctx.fill();
+          drawFace(cx, cy + 5);
+          break;
+
+        case 'banana':
+          ctx.fillStyle = '#FACC15';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 50, 0.2, 1.2 * Math.PI);
+          ctx.lineWidth = 26;
+          ctx.strokeStyle = '#FACC15';
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          drawFace(cx - 5, cy + 10, 12);
+          break;
+
+        case 'carrot':
+          ctx.fillStyle = '#22C55E';
+          ctx.fillRect(cx - 10, cy - 55, 20, 20);
+          ctx.fillStyle = '#F97316';
+          ctx.beginPath();
+          ctx.moveTo(cx - 28, cy - 35);
+          ctx.lineTo(cx + 28, cy - 35);
+          ctx.lineTo(cx, cy + 55);
+          ctx.closePath();
+          ctx.fill();
+          drawFace(cx, cy - 5, 12);
+          break;
+
+        case 'eggplant':
+          ctx.fillStyle = '#15803D';
+          ctx.fillRect(cx - 12, cy - 50, 24, 15);
+          ctx.fillStyle = '#7E22CE';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 10, 32, 45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          drawFace(cx, cy, 14);
+          break;
+
+        case 'strawberry':
+          ctx.fillStyle = '#15803D';
+          ctx.fillRect(cx - 12, cy - 45, 24, 12);
+          ctx.fillStyle = '#F43F5E';
+          ctx.beginPath();
+          ctx.moveTo(cx - 38, cy - 30);
+          ctx.quadraticCurveTo(cx - 40, cy + 20, cx, cy + 52);
+          ctx.quadraticCurveTo(cx + 40, cy + 20, cx + 38, cy - 30);
+          ctx.closePath();
+          ctx.fill();
+          drawFace(cx, cy + 2);
+          break;
+
+        case 'watermelon':
+          ctx.fillStyle = '#15803D';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 10, 48, 0, Math.PI);
+          ctx.fill();
+          ctx.fillStyle = '#DC2626';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 10, 42, 0, Math.PI);
+          ctx.fill();
+          drawFace(cx, cy + 12, 14);
+          break;
+
+        default:
+          // 通用繽紛卡通圖案繪製
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 42, 14, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          drawFace(cx, cy, 14);
+          break;
+      }
+
+      ctx.restore();
+    }
+
+    /* 對對配遊戲邏輯 */
+    let selectedTextId = null;
+    let selectedImageId = null;
+    let matchedIds = [];
+    let gameItems = [];
+
+    function initGame() {
+      matchedIds = [];
+      selectedTextId = null;
+      selectedImageId = null;
+      document.getElementById('game-completed').classList.add('hidden');
+      document.getElementById('game-board').classList.remove('hidden');
+
+      gameItems = [...FRUITS_VEGGIES].sort(() => 0.5 - Math.random()).slice(0, 4);
+
+      const textOrder = [...gameItems].sort(() => 0.5 - Math.random());
+      const imageOrder = [...gameItems].sort(() => 0.5 - Math.random());
+
+      const textContainer = document.getElementById('text-cards-container');
+      textContainer.innerHTML = '';
+      textOrder.forEach(item => {
+        const btn = document.createElement('button');
+        btn.id = `txt-${item.id}`;
+        btn.className = 'w-full py-3.5 px-4 rounded-2xl font-black text-base md:text-lg border-2 border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+        btn.innerHTML = `<span>${item.letter}. ${item.name}</span><span id="check-txt-${item.id}" class="hidden text-green-500 text-xl">✓</span>`;
+        btn.onclick = () => selectGameText(item);
+        textContainer.appendChild(btn);
+      });
+
+      const imgContainer = document.getElementById('image-cards-container');
+      imgContainer.innerHTML = '';
+      imageOrder.forEach(item => {
+        const btn = document.createElement('button');
+        btn.id = `img-${item.id}`;
+        btn.className = 'w-full py-2 px-3 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+        
+        const canvasId = `g-cvs-${item.id}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-center w-full">
+            <canvas id="${canvasId}" width="60" height="60"></canvas>
+            <span id="check-img-${item.id}" class="hidden text-green-500 text-xl font-bold ml-2">✓</span>
+          </div>
+        `;
+        btn.onclick = () => selectGameImage(item);
+        imgContainer.appendChild(btn);
+
+        setTimeout(() => {
+          const cvs = document.getElementById(canvasId);
+          if (cvs) {
+            const ctx = cvs.getContext('2d');
+            drawCuteFruit(ctx, item.drawType, 30, 30, true);
+          }
+        }, 50);
+      });
+    }
+
+    function selectGameText(item) {
+      if (matchedIds.includes(item.id)) return;
+      speakWord(item.name);
+
+      if (selectedTextId) {
+        const prev = document.getElementById(`txt-${selectedTextId}`);
+        if (prev && !matchedIds.includes(selectedTextId)) {
+          prev.className = 'w-full py-3.5 px-4 rounded-2xl font-black text-base md:text-lg border-2 border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+        }
+      }
+
+      selectedTextId = item.id;
+      const current = document.getElementById(`txt-${item.id}`);
+      current.className = 'w-full py-3.5 px-4 rounded-2xl font-black text-base md:text-lg border-2 border-purple-600 bg-purple-500 text-white flex items-center justify-between shadow-md scale-105 transition-all';
+
+      checkGameMatch();
+    }
+
+    function selectGameImage(item) {
+      if (matchedIds.includes(item.id)) return;
+      speakWord(item.name);
+
+      if (selectedImageId) {
+        const prev = document.getElementById(`img-${selectedImageId}`);
+        if (prev && !matchedIds.includes(selectedImageId)) {
+          prev.className = 'w-full py-2 px-3 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+        }
+      }
+
+      selectedImageId = item.id;
+      const current = document.getElementById(`img-${item.id}`);
+      current.className = 'w-full py-2 px-3 rounded-2xl border-2 border-pink-500 bg-pink-100 flex items-center justify-between shadow-md scale-105 transition-all';
+
+      checkGameMatch();
+    }
+
+    function checkGameMatch() {
+      if (selectedTextId && selectedImageId) {
+        if (selectedTextId === selectedImageId) {
+          const matchedId = selectedTextId;
+          matchedIds.push(matchedId);
+
+          const txtBtn = document.getElementById(`txt-${matchedId}`);
+          const imgBtn = document.getElementById(`img-${matchedId}`);
+
+          txtBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-black text-base md:text-lg border-2 border-green-300 bg-green-100 text-green-700 opacity-70 cursor-not-allowed flex items-center justify-between shadow-sm';
+          imgBtn.className = 'w-full py-2 px-3 rounded-2xl border-2 border-green-300 bg-green-100 opacity-70 cursor-not-allowed flex items-center justify-between shadow-sm';
+
+          document.getElementById(`check-txt-${matchedId}`).classList.remove('hidden');
+          document.getElementById(`check-img-${matchedId}`).classList.remove('hidden');
+
+          selectedTextId = null;
+          selectedImageId = null;
+
+          if (matchedIds.length === 4) {
+            setTimeout(() => {
+              document.getElementById('game-board').classList.add('hidden');
+              document.getElementById('game-completed').classList.remove('hidden');
+              starScore += 5;
+              document.getElementById('star-count').innerText = starScore;
+            }, 600);
+          }
+        } else {
+          setTimeout(() => {
+            if (selectedTextId && !matchedIds.includes(selectedTextId)) {
+              document.getElementById(`txt-${selectedTextId}`).className = 'w-full py-3.5 px-4 rounded-2xl font-black text-base md:text-lg border-2 border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+            }
+            if (selectedImageId && !matchedIds.includes(selectedImageId)) {
+              document.getElementById(`img-${selectedImageId}`).className = 'w-full py-2 px-3 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 flex items-center justify-between shadow-sm btn-3d transition-all';
+            }
+            selectedTextId = null;
+            selectedImageId = null;
+          }, 600);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+```
